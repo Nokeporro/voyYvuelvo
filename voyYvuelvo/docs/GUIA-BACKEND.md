@@ -4,7 +4,7 @@ Actualizada el 21 de noviembre de 2026. [Instalación](../../README.md) y [secue
 
 ## Servicios y persistencia
 
-El proyecto Maven agrupa Gateway y Eureka en `infrastructure`, y los cinco dominios en `services`. Cada módulo tiene su Dockerfile y su configuración Spring. El contenedor MySQL conserva esquemas separados para cuentas, usuarios, rutas, equipamiento, reservas y pagos mediante el volumen `mysql_data`.
+El proyecto Maven agrupa Gateway y Eureka en `infrastructure`, y los cinco dominios en `services`. El despliegue predeterminado inicia tres contenedores: frontend, backend y MySQL. El backend contiene los siete procesos Java, conservando sus aplicaciones y puertos. Cada módulo mantiene su Dockerfile para la alternativa `docker-compose.microservices.yml`. El contenedor MySQL conserva esquemas separados para cuentas, usuarios, rutas, equipamiento, reservas y pagos mediante el volumen `mysql_data`. Consulta la [guía de Docker](../../frontend/docs/DOCKER.md) para migrar o volver a los nueve contenedores.
 
 Solo se publican MySQL 3306, Eureka 8761 y Gateway 8080. Los servicios de usuario 8084, ruta 8086, equipamiento 8081, reserva 8083 y pago 8085 se comunican por la red de Docker. Las pruebas desde el equipo deben usar el Gateway y sus permisos, no esos puertos internos.
 
@@ -16,12 +16,12 @@ Desde `voyYvuelvo`, crea `.env` a partir de `.env.example` solo si no existe y c
 
 ```powershell
 docker compose config --quiet
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 docker compose ps
-docker compose logs --tail 80 api-gateway ms-usuario ms-reserva
+docker compose logs --tail 80 backend
 ```
 
-Espera el arranque de MySQL y el registro de los seis clientes. Si alguno terminó antes de que su dependencia aceptara conexiones, revisa sus registros y vuelve a iniciarlo. `depends_on` no garantiza disponibilidad de la aplicación.
+Espera el arranque de MySQL y el registro de los seis clientes. El backend tiene un healthcheck para los siete servidores y el frontend espera a que ese chequeo sea satisfactorio. Si un proceso Java termina, el supervisor detiene los demás y Docker reinicia el backend completo. Revisa sus registros con el comando anterior.
 
 Consulta [rutas](http://localhost:8080/api/rutas), [Eureka](http://localhost:8761) y [Swagger del Gateway](http://localhost:8080/swagger-ui.html). La raíz 8080 no es una página del frontend. Swagger permite explorar contratos, pero los recursos protegidos requieren JWT y el rol correspondiente.
 

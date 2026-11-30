@@ -1,25 +1,56 @@
-
 services:
-
-  # FRONTEND REACT SERVIDO POR NGINX
   frontend:
+    image: voyvuelvo-frontend:local
     build:
       context: ../frontend
       dockerfile: Dockerfile
     ports:
-      - "127.0.0.1:5173:80"
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
     depends_on:
-      - api-gateway
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
-  # BASE DE DATOS MYSQL
+  backend:
+    image: voyvuelvo-backend:local
+    build:
+      context: .
+      dockerfile: deployment/backend/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+      - "127.0.0.1:${EUREKA_PORT:-8761}:8761"
+    environment:
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?Falta configurar JWT_SECRET_BASE64}
+      JAVA_TOOL_OPTIONS: ${BACKEND_JAVA_TOOL_OPTIONS:--XX:ActiveProcessorCount=2 -Xms64m -Xmx384m}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+    networks:
+      default:
+        # Los nombres originales resuelven al backend, cada uno en su puerto.
+        # Conserva los clientes Feign, WebClient, Eureka y el proxy Nginx.
+        aliases:
+          - api-gateway
+          - eureka
+          - ms-usuario
+          - ms-ruta
+          - ms-equipamiento
+          - ms-reserva
+          - ms-pago
+    depends_on:
+      mysql:
+        condition: service_healthy
+    stop_grace_period: 60s
+    restart: unless-stopped
+
   mysql:
     image: mysql:8.0
-    container_name: mysql
+    container_name: ${MYSQL_CONTAINER_NAME:-mysql}
     environment:
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
     ports:
-      - "3306:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
+      # Mismo nombre de volumen y proyecto que la entrega anterior.
       - mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
@@ -27,95 +58,7 @@ services:
       timeout: 3s
       start_period: 30s
       retries: 30
+    restart: unless-stopped
 
-  # SERVIDOR EUREKA
-  eureka:
-    build:
-      context: ./infrastructure/eureka-server
-      dockerfile: Dockerfile
-    container_name: eureka-server
-    ports:
-      - "8761:8761"
-    depends_on:
-      mysql:
-        condition: service_healthy
-
-  # API GATEWAY CON SEGURIDAD JWT
-  api-gateway:
-    build:
-      context: ./infrastructure/api-gateway
-      dockerfile: Dockerfile
-    container_name: api-getaway
-    ports:
-      - "8080:8080"
-    environment:
-      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?Falta configurar JWT_SECRET_BASE64}
-    depends_on:
-      eureka:
-        condition: service_started
-      mysql:
-        condition: service_healthy
-
-  # MICROSERVICIO DE USUARIOS
-  ms-usuario:
-    build:
-      context: ./services/ms-usuario
-      dockerfile: Dockerfile
-    container_name: ms-usuario
-    depends_on:
-      eureka:
-        condition: service_started
-      mysql:
-        condition: service_healthy
-
-  # MICROSERVICIO DE EQUIPAMIENTO
-  ms-equipamiento:
-    build:
-      context: ./services/ms-equipamiento
-      dockerfile: Dockerfile
-    container_name: ms-equipamiento
-    depends_on:
-      eureka:
-        condition: service_started
-      mysql:
-        condition: service_healthy
-
-  # MICROSERVICIO DE RUTAS
-  ms-ruta:
-    build:
-      context: ./services/ms-ruta
-      dockerfile: Dockerfile
-    container_name: ms-ruta
-    depends_on:
-      eureka:
-        condition: service_started
-      mysql:
-        condition: service_healthy
-
-  # MICROSERVICIO DE RESERVAS
-  ms-reserva:
-    build:
-      context: ./services/ms-reserva
-      dockerfile: Dockerfile
-    container_name: ms-reserva
-    depends_on:
-      eureka:
-        condition: service_started
-      mysql:
-        condition: service_healthy
-
-  # MICROSERVICIO DE PAGOS
-  ms-pago:
-    build:
-      context: ./services/ms-pago
-      dockerfile: Dockerfile
-    container_name: ms-pago
-    depends_on:
-      eureka:
-        condition: service_started
-      mysql:
-        condition: service_healthy
-
-# VOLUMEN PERSISTENTE DE MYSQL
 volumes:
   mysql_data:

@@ -1,0 +1,11 @@
+.git
+.github
+.codex
+.agents
+.env*
+.idea
+.vscode
+**/target
+**/*.log
+docs
+tmp
