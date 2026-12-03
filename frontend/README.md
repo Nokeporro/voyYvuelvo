@@ -7,11 +7,13 @@ Interfaz React con Vite. El frontend también se compila y sirve con Nginx en su
 Con Docker Desktop iniciado y `voyYvuelvo/.env` configurado con `JWT_SECRET_BASE64`, ejecuta desde la carpeta `voyYvuelvo`:
 
 ```powershell
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 docker compose ps
 ```
 
 Abre [la web](http://127.0.0.1:5173). Nginx sirve React y reenvía `/backend/` al Gateway por la red interna de Docker. La imagen usa `VITE_API_URL=/backend`; no necesita el `.env` local del frontend. La base conserva su volumen y los servicios esperan a que MySQL esté disponible.
+
+El Compose predeterminado inicia tres contenedores: `frontend`, `backend` y `mysql`. El backend reúne Gateway, Eureka y los cinco servicios Java, conservando sus puertos y endpoints. El contenedor frontend espera a que todos estén disponibles. La [guía de Docker](docs/DOCKER.md) explica la migración desde nueve contenedores y cómo volver a esa alternativa.
 
 Si vas a ejecutar Vite en el mismo puerto para desarrollar, detén primero el contenedor web con `docker compose stop frontend` desde `voyYvuelvo`.
 

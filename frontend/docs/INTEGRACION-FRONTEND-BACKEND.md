@@ -20,11 +20,13 @@ flowchart LR
     E --> R
 ```
 
-El navegador solo conoce el Gateway. No se conecta directamente a MySQL ni a los puertos internos de los microservicios. Cada servicio almacena sus entidades en su propio esquema del mismo contenedor MySQL. El Gateway tiene además su esquema de cuentas de autenticación.
+El diagrama representa las aplicaciones y sus llamadas. El despliegue predeterminado las agrupa en tres contenedores: `frontend` (Nginx y React compilado), `backend` (Gateway, Eureka y cinco procesos Java de dominio) y `mysql`. Los alias de red originales apuntan al backend agrupado y conservan los puertos de cada aplicación. Consulta la [guía de tres contenedores](DOCKER.md) para iniciar, migrar o volver al despliegue individual.
+
+El navegador consulta `/backend/` en Nginx y este lo reenvía al Gateway. No se conecta directamente a MySQL ni a los puertos internos de los microservicios. Cada servicio almacena sus entidades en su propio esquema del mismo contenedor MySQL. El Gateway tiene además su esquema de cuentas de autenticación.
 
 | Componente             | Dirección desde el equipo | Dirección dentro de Docker    |
 | ---------------------- | ------------------------- | ----------------------------- |
-| Frontend de desarrollo | `http://127.0.0.1:5173`   | Se ejecuta fuera de Compose   |
+| Frontend con Nginx      | `http://127.0.0.1:5173`   | `http://frontend:80`          |
 | Gateway                | `http://localhost:8080`   | `http://api-gateway:8080`     |
 | Eureka                 | `http://localhost:8761`   | `http://eureka:8761`          |
 | MySQL                  | `localhost:3306`          | `mysql:3306`                  |
